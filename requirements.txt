@@ -1,0 +1,9 @@
+pandas
+numpy
+requests
+scikit-learn
+tensorflow>=2.10
+streamlit
+langchain
+openai
+matplotlib
