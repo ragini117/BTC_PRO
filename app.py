@@ -1,34 +1,50 @@
 import streamlit as st
-from agent.btc_agent import run_agent
 import datetime
+from agent.llm_agent import run_llm_agent
 
+st.set_page_config(page_title="BTC LLM Agent", layout="centered")
 
-# Set title and page config
-st.set_page_config(page_title="BTC Price Agent")
-# main heading 
-st.title("BTC 15-min Prediction Agent")
+st.title("BTC 15-min Prediction LLM Agent")
+st.write("Ask a BTC-related question and the agent will decide whether to run the prediction tool.")
 
-st.write("Live BTC price vs AI prediction using LSTM model.")
+user_query = st.text_area(
+    "Your question",
+    value="Will BTC go up or down in the next 15 minutes?",
+    height=100,
+)
 
 if st.button("Run Agent"):
-    with st.spinner("Running AI Agent..."):
+    with st.spinner("Agent is analyzing BTC market..."):
         try:
-            res = run_agent()
+            result = run_llm_agent(user_query)
 
-            col1, col2 = st.columns(2)
+            st.markdown("### LLM Response")
+            st.write(result["answer"])
 
-            with col1:
-                st.metric("Live BTC Price (USDT)", f"{res['live']:.2f}")
+            if result["tool_used"] and result["btc_result"]:
+                btc = result["btc_result"]
 
-            with col2:
-                st.metric("Predicted Price (USDT)", f"{res['predicted']:.2f}")
+                col1, col2 = st.columns(2)
 
-            st.write(f"Difference: {res['diff']:.4f} USDT ({res['pct_diff']:.3f}%)")
+                with col1:
+                    st.metric("Live BTC Price (USDT)", f"{btc['live']:.2f}")
 
-            signal = "BUY " if res["predicted"] > res["live"] else "SELL "
-            st.markdown(f"### Signal: {signal}")
+                with col2:
+                    st.metric("Predicted Price (USDT)", f"{btc['predicted']:.2f}")
 
-            st.progress(min(abs(res["pct_diff"]) / 2, 1.0))
+                st.write(
+                    f"Difference: {btc['diff']:.4f} USDT "
+                    f"({btc['pct_diff']:.3f}%)"
+                )
+
+                if btc["predicted"] > btc["live"]:
+                    signal = "BUY 📈"
+                elif btc["predicted"] < btc["live"]:
+                    signal = "SELL 📉"
+                else:
+                    signal = "HOLD ⚖️"
+
+                st.markdown(f"### Signal: {signal}")
 
             st.caption(f"Last updated: {datetime.datetime.now()}")
 
@@ -36,3 +52,4 @@ if st.button("Run Agent"):
             st.error(f"Error: {e}")
 
 st.markdown("---")
+st.caption("⚠️ AI-based prediction. Not financial advice.")
